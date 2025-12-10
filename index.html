@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fruits Catcher</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes fall {
+            0% { 
+                top: -80px;
+                transform: translateX(0) rotate(0deg);
+            }
+            100% { 
+                top: calc(100% + 80px);
+                transform: translateX(var(--drift)) rotate(720deg);
+            }
+        }
+        
+        .falling-fruit {
+            animation: fall var(--fall-duration) linear forwards;
+        }
+        
+        .basket {
+            transition: left 0.05s linear;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .bounce {
+            animation: bounce 0.3s ease-in-out;
+        }
+        
+        @keyframes catchFruit {
+            0% {
+                transform: translate(-50%, 0) scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, 20px) scale(0.3);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, 20px) scale(0);
+                opacity: 0;
+            }
+        }
+        
+        .catching {
+            animation: catchFruit 0.5s ease-in forwards;
+        }
+        
+        @keyframes coinAppear {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 0;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.5) rotate(180deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(360deg);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes coinFloat {
+            0%, 100% {
+                transform: translate(-50%, -50%) translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translate(-50%, -50%) translateY(-10px) rotate(180deg);
+            }
+        }
+        
+        .coin-appear {
+            animation: coinAppear 0.5s ease-out forwards;
+        }
+        
+        .coin-float {
+            animation: coinFloat 1.5s ease-in-out infinite;
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full m-0 p-0">
+  <div id="app" class="w-full h-full overflow-auto"></div>
+  <script>
+        const defaultConfig = {
+            game_title: "Fruits Catcher",
+			game_subtitle: "Tangkap buahnya, kumpulkan poinnya!",
+            credit_text: "Dibuat oleh:<br><b>Dede Ardi Hikmatulloh, S.Th.I</b><br>© 2025 - Portal PAI Dasar",
+            single_player_text: "Tunggal (1 Pemain)",
+            two_player_text: "Tanding (2 Pemain)",
+            import_questions_text: "Impor Soal",
+            start_game_text: "Mulai",
+            background_color: "#60A5FA",
+            surface_color: "#FFFFFF",
+            text_color: "#1E293B",
+            primary_action_color: "#10B981",
+            secondary_action_color: "#F59E0B",
+            font_family: "Arial",
+            font_size: 16
+        };
+
+        const defaultQuestions = [
+            {
+                question: "Rukun Islam yang kedua adalah...",
+                answers: ["Syahadat", "Shalat", "Zakat", "Puasa"],
+                correctAnswer: "Shalat"
+            },
+            {
+                question: "Membersihkan kotoran dan najis disebut...",
+                answers: ["Tahajud", "Tabligh", "Taubat", "Taharah"],
+                correctAnswer: "Taharah"
+            },
+            {
+                question: "Membersihkan diri setelah buang air kecil/besar disebut...",
+                answers: ["Ikhtilaf", "Istisqa", "Istinja'", "I'tikaf"],
+                correctAnswer: "Istinja'"
+            },
+            {
+                question: "Apa yang dipakai untuk bertayamum?",
+                answers: ["Air", "Embun", "Debu", "Kerikil"],
+                correctAnswer: "Debu"
+            },
+            {
+                question: "Apa yang dipakai ketika berwudhu?",
+                answers: ["Kerikil", "Pasir", "Air", "Debu"],
+                correctAnswer: "Air"
+            },
+            {
+                question: "Rukun Iman yang keempat adalah percaya kepada...",
+                answers: ["Nabi/Rasul", "Malaikat", "Kitab", "Allah"],
+                correctAnswer: "Nabi/Rasul"
+            },
+            {
+                question: "Berapa jumlah nabi dan rasul yang wajib diketahui?",
+                answers: ["20", "25", "30", "35"],
+                correctAnswer: "25"
+            },
+            {
+                question: "Al-Qur'an merupakan mukjizat yang diberikan kepada Nabi...",
+                answers: ["Daud", "Musa", "Muhammad", "Isa"],
+                correctAnswer: "Muhammad"
+            },
+            {
+                question: "Mampu membelah lautan adalah mukjizat yang diberikan kepada Nabi...",
+                answers: ["Musa", "Ibrahim", "Daud", "Sulaiman"],
+                correctAnswer: "Musa"
+            },
+            {
+                question: "Rasul diutus oleh Allah untuk menyampaikan...",
+                answers: ["Kebohongan", "Azab", "Musibah", "Kebenaran"],
+                correctAnswer: "Kebenaran"
+            },
+            {
+                question: "Apa sebutan untuk muslim yang sudah wajib menjalankan syari'at?",
+                answers: ["Mualaf", "Mu'alim", "Mustahiq", "Mukallaf"],
+                correctAnswer: "Mukallaf"
+            },
+            {
+                question: "Orang yang tidak suci disebut...",
+                answers: ["Berhadits", "Berhadas", "Beristinja'", "Berwudhu"],
+                correctAnswer: "Berhadas"
+            },
+            {
+                question: "Ulul Azmi berjumlah berapa orang?",
+                answers: ["Empat", "Lima", "Enam", "Tujuh"],
+                correctAnswer: "Lima"
+            },
+            {
+                question: "Siapa nama ayahanda Nabi Muhammad?",
+                answers: ["Abu Thalib", "Muawiyah", "Abdullah", "Hasyim"],
+                correctAnswer: "Abdullah"
+            },
+            {
+                question: "Siapa nama ibunda Nabi Muhammad?",
+                answers: ["Aminah", "Halimah", "Khadijah", "Asiyah"],
+                correctAnswer: "Aminah"
+            }
+        ];
+
+        let gameState = {
+            currentPage: 'home',
+            playerMode: 1,
+            player1Name: '',
+            player2Name: '',
+            questions: [...defaultQuestions],
+            player1Questions: [],
+            player2Questions: [],
+            currentQuestionIndex: 0,
+            player1Score: 0,
+            player2Score: 0,
+            currentPlayer: 1,
+            basketPosition: 50,
+            gameActive: false,
+            fallingFruits: [],
+            nextFruitId: 0,
+            totalFruitsForQuestion: 0,
+            fruitsOutOfBounds: 0
+        };
+
+        const fruitEmojis = ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍑', '🍒', '🍍'];
+
+        function parseQuestions(text) {
+            const questions = [];
+            const blocks = text.trim().split(/\n\s*\n/);
+            
+            blocks.forEach(block => {
+                const lines = block.trim().split('\n').filter(line => line.trim());
+                if (lines.length < 2) return;
+                
+                const question = lines[0].trim();
+                const answers = [];
+                let correctAnswer = '';
+                
+                for (let i = 1; i < lines.length; i++) {
+                    let answer = lines[i].trim();
+                    if (answer.startsWith('*')) {
+                        correctAnswer = answer.substring(1).trim();
+                        answers.push(correctAnswer);
+                    } else {
+                        answers.push(answer);
+                    }
+                }
+                
+                if (question && answers.length > 0 && correctAnswer) {
+                    questions.push({ question, answers, correctAnswer });
+                }
+            });
+            
+            return questions;
+        }
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function renderHomePage() {
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+            
+            return `
+                <div class="w-full h-full flex items-center justify-center" style="background: linear-gradient(135deg, ${config.background_color} 0%, ${config.secondary_action_color} 100%); font-family: ${customFont}, ${baseFontStack};">
+                    <div class="text-center p-8 rounded-3xl shadow-2xl max-w-md w-full mx-4" style="background-color: ${config.surface_color};">
+                        <div class="float-animation mb-6">
+                            <div style="font-size: ${baseSize * 5}px;">🍒</div>
+                        </div>
+                        <h1 class="font-bold mb-1" style="color: ${config.text_color}; font-size: ${baseSize * 3}px; font-family: ${customFont}, ${baseFontStack};">${config.game_title}</h1>
+                        <p class="mb-8" style="color: ${config.text_color}; font-size: ${baseSize * 1}px; opacity: 1; font-family: ${customFont}, ${baseFontStack};">${config.game_subtitle}</p>                     
+                        <div class="space-y-2">
+                            <button onclick="selectMode(1)" class="w-full py-3 px-6 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize * 1.1}px; font-family: ${customFont}, ${baseFontStack};">
+                                👤 ${config.single_player_text}
+                            </button>
+                            <button onclick="selectMode(2)" class="w-full py-3 px-6 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize * 1.1}px; font-family: ${customFont}, ${baseFontStack};">
+                                👥 ${config.two_player_text}
+                            </button>
+                            <button onclick="goToImportPage()" class="w-full py-3 px-6 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.secondary_action_color}; color: white; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">
+                                📝 ${config.import_questions_text}
+                            </button>
+							<p class="mb-8" style="color: ${config.text_color}; font-size: ${baseSize * 0.75}px; opacity: 0.7; font-family: ${customFont}, ${baseFontStack};">${config.credit_text}</p>
+                        </div>
+                        
+                        ${gameState.questions.length > 0 ? `
+                            <div class="mt-6 p-4 rounded-lg" style="background-color: ${config.background_color}; opacity: 0.5;">
+                                <p class="font-bold" style="color: ${config.text_color}; font-size: ${baseSize * 0.85}px; font-family: ${customFont}, ${baseFontStack};">✅ ${gameState.questions.length} soal siap digunakan!</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPlayerNamePage() {
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+            
+            return `
+                <div class="w-full h-full flex items-center justify-center" style="background: linear-gradient(135deg, ${config.background_color} 0%, ${config.secondary_action_color} 100%); font-family: ${customFont}, ${baseFontStack};">
+                    <div class="text-center p-8 rounded-3xl shadow-2xl max-w-md w-full mx-4" style="background-color: ${config.surface_color};">
+                        <h2 class="font-bold mb-8" style="color: ${config.text_color}; font-size: ${baseSize * 1.8}px; font-family: ${customFont}, ${baseFontStack};">Pengaturan Pemain</h2>
+                        
+                        <div class="space-y-6">
+                            <div class="text-left">
+                                <label for="player1" class="block mb-2 font-bold" style="color: ${config.text_color}; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">
+                                    ${gameState.playerMode === 1 ? '👤 Nama Pemain:' : '👤 Pemain 1:'}
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="player1" 
+                                    value="${gameState.player1Name}"
+                                    placeholder="Masukkan nama pemain..."
+                                    class="w-full p-4 rounded-xl border-2 focus:outline-none focus:ring-2"
+                                    style="border-color: ${config.background_color}; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};"
+                                    onkeyup="updatePlayerName(1, this.value)"
+                                />
+                            </div>
+                            
+                            ${gameState.playerMode === 2 ? `
+                                <div class="text-left">
+                                    <label for="player2" class="block mb-2 font-bold" style="color: ${config.text_color}; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">👤 Pemain 2:</label>
+                                    <input 
+                                        type="text" 
+                                        id="player2" 
+                                        value="${gameState.player2Name}"
+                                        placeholder="Masukkan nama pemain..."
+                                        class="w-full p-4 rounded-xl border-2 focus:outline-none focus:ring-2"
+                                        style="border-color: ${config.background_color}; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};"
+                                        onkeyup="updatePlayerName(2, this.value)"
+                                    />
+                                </div>
+                            ` : ''}
+                            
+                            <div class="flex gap-4">
+                                <button onclick="goBack()" class="flex-1 py-3 px-6 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.secondary_action_color}; color: white; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">
+                                    ← Kembali
+                                </button>
+                                <button onclick="startGame()" class="flex-1 py-3 px-6 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">
+                                    ${config.start_game_text} →
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderImportPage() {
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+            
+            return `
+                <div class="w-full h-full flex items-center justify-center p-4" style="background: linear-gradient(135deg, ${config.background_color} 0%, ${config.secondary_action_color} 100%); font-family: ${customFont}, ${baseFontStack};">
+                    <div class="p-8 rounded-3xl shadow-2xl max-w-2xl w-full" style="background-color: ${config.surface_color};">
+                        <h2 class="font-bold mb-6" style="text-align: center; color: ${config.text_color}; font-size: ${baseSize * 1.8}px; font-family: ${customFont}, ${baseFontStack};">Pengaturan Soal</h2>
+                        
+                        <div class="mb-6 p-2 rounded-lg" style="background-color: ${config.background_color}; opacity: 0.8;">
+                            <p class="font-bold mb-2" style="color: ${config.text_color}; font-size: ${baseSize * 0.9}px; font-family: ${customFont}, ${baseFontStack};">Format Soal:</p>
+                            <p style="color: ${config.text_color}; font-size: ${baseSize * 0.85}px; font-family: ${customFont}, ${baseFontStack};">
+                                1. Tuliskan pertanyaan dengan tanpa mencantumkan nomor!<br>
+                                2. Tuliskan pilihan jawaban dengan tanpa mencantumkan opsi a, b, c, atau d!<br>
+								3. Tandai jawaban benar dengan simbol bintang!<br>
+                                4. Pisahkan setiap soal dengan baris kosong!
+                            </p>
+                        </div>
+                        
+                        <div class="mb-6 p-2 rounded-lg" style="background-color: ${config.secondary_action_color}; opacity: 0.8;">
+                            <p class="font-bold mb-2" style="color: ${config.text_color}; font-size: ${baseSize * 0.85}px; font-family: ${customFont}, ${baseFontStack};">Contoh:</p>
+                            <pre class="whitespace-pre-wrap" style="color: ${config.text_color}; font-size: ${baseSize * 0.8}px; font-family: monospace;">Apa nama Ibukota Indonesia?
+*Jakarta
+Bandung
+Surabaya
+Medan
+</pre>
+                        </div>
+                        
+                        <textarea 
+                            id="questionInput" 
+                            rows="5" 
+                            placeholder="Ketik/tempel soal di sini...
+
+Catatan:
+1. Soal yang dapat dimasukkan hanya berupa teks.
+2. Jika tidak ada soal yang dimasukkan, permainan akan menggunakan soal bawaan."
+                            class="w-full p-4 rounded-xl border-2 focus:outline-none focus:ring-2 mb-6"
+                            style="border-color: ${config.background_color}; font-size: ${baseSize * 0.9}px; font-family: ${customFont}, ${baseFontStack};"
+                        ></textarea>
+                        
+                        <div class="flex gap-4">
+                            <button onclick="goBackToHome()" class="flex-1 py-3 px-4 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.secondary_action_color}; color: white; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">
+                                ← Kembali
+                            </button>
+                            <button onclick="importQuestions()" class="flex-1 py-3 px-4 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize}px; font-family: ${customFont}, ${baseFontStack};">
+                                ✅ Simpan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGamePage() {
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+            
+            // Ambil soal sesuai dengan pemain yang sedang bermain
+            let question;
+            if (gameState.playerMode === 2) {
+                const currentQuestions = gameState.currentPlayer === 1 ? gameState.player1Questions : gameState.player2Questions;
+                question = currentQuestions[gameState.currentQuestionIndex];
+            } else {
+                question = gameState.player1Questions[gameState.currentQuestionIndex];
+            }
+            
+            const currentPlayerName = gameState.currentPlayer === 1 ? gameState.player1Name : gameState.player2Name;
+            
+            return `
+                <div class="w-full h-full relative overflow-hidden" style="background: linear-gradient(180deg, ${config.background_color} 0%, ${config.secondary_action_color} 100%); font-family: ${customFont}, ${baseFontStack};">
+                    <!-- Header -->
+                    <div class="absolute top-0 left-0 right-0 p-4 z-10" style="background: linear-gradient(180deg, rgba(0,0,0,0.3) 0%, transparent 100%);">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="font-bold mb-1" style="color: white; font-size: ${baseSize * 1.2}px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-family: ${customFont}, ${baseFontStack};">
+                                    ${gameState.player1Name}: ${gameState.player1Score} 🍊
+                                </div>
+                                ${gameState.playerMode === 2 ? `
+                                    <div class="font-bold" style="color: white; font-size: ${baseSize * 1.2}px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-family: ${customFont}, ${baseFontStack};">
+                                        ${gameState.player2Name}: ${gameState.player2Score} 🍊
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="text-right">
+                                <div class="font-bold" style="color: white; font-size: ${baseSize}px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-family: ${customFont}, ${baseFontStack};">
+                                    Soal ${gameState.currentQuestionIndex + 1}/${gameState.playerMode === 2 ? (gameState.currentPlayer === 1 ? gameState.player1Questions.length : gameState.player2Questions.length) : gameState.player1Questions.length}
+                                </div>
+                                ${gameState.playerMode === 2 ? `
+                                    <div class="font-bold mt-2 px-3 py-1 rounded-full inline-block" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize * 0.9}px; font-family: ${customFont}, ${baseFontStack};">
+                                        Giliran: ${currentPlayerName}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Question Box -->
+                    <div class="absolute top-20 left-1/2 transform -translate-x-1/2 p-6 rounded-2xl shadow-2xl max-w-2xl w-11/12 z-10" style="background-color: ${config.surface_color};">
+                        <p class="font-bold text-center" style="color: ${config.text_color}; font-size: ${baseSize * 1.3}px; font-family: ${customFont}, ${baseFontStack};">
+                            ${question.question}
+                        </p>
+                    </div>
+                    
+                    <!-- Game Area -->
+                    <div id="gameArea" class="absolute inset-0"></div>
+                    
+                    <!-- Basket -->
+                    <div id="basket" class="basket absolute bottom-8 transform -translate-x-1/2 cursor-grab active:cursor-grabbing" style="left: ${gameState.basketPosition}%; width: 120px; height: 100px; font-size: 80px; z-index: 20; line-height: 1; user-select: none;">
+                        🧺
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderResultPage() {
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+            
+            let resultHTML = '';
+            if (gameState.playerMode === 1) {
+                const totalQuestions = gameState.player1Questions.length;
+                const percentage = Math.round((gameState.player1Score / totalQuestions) * 100);
+                resultHTML = `
+                    <div class="mb-8">
+                        <div style="font-size: ${baseSize * 5}px;" class="mb-4">
+                            ${percentage >= 80 ? '🏆' : percentage >= 60 ? '⭐' : '💪'}
+                        </div>
+                        <h2 class="font-bold mb-2" style="color: ${config.text_color}; font-size: ${baseSize * 2}px; font-family: ${customFont}, ${baseFontStack};">
+                            ${gameState.player1Name}
+                        </h2>
+                        <p class="font-bold mb-4" style="color: ${config.primary_action_color}; font-size: ${baseSize * 2.5}px; font-family: ${customFont}, ${baseFontStack};">
+                            Skor: ${gameState.player1Score}/${totalQuestions}
+                        </p>
+                        <p style="color: ${config.text_color}; font-size: ${baseSize * 1.2}px; font-family: ${customFont}, ${baseFontStack};">
+                            ${percentage >= 80 ? 'Luar Biasa! 🎉' : percentage >= 60 ? 'Bagus Sekali! 👍' : 'Tetap Semangat! 💪'}
+                        </p>
+                    </div>
+                `;
+            } else {
+                const totalQuestionsP1 = gameState.player1Questions.length;
+                const totalQuestionsP2 = gameState.player2Questions.length;
+                const winner = gameState.player1Score > gameState.player2Score ? gameState.player1Name :
+                              gameState.player2Score > gameState.player1Score ? gameState.player2Name : 'Seri';
+                resultHTML = `
+                    <div class="mb-8">
+                        <div style="font-size: ${baseSize * 5}px;" class="mb-4">
+                            ${winner === 'Seri' ? '🤝' : '🏆'}
+                        </div>
+                        <h2 class="font-bold mb-6" style="color: ${config.text_color}; font-size: ${baseSize * 2}px; font-family: ${customFont}, ${baseFontStack};">
+                            ${winner === 'Seri' ? 'Hasil Seri!' : winner + ' Menang!'}
+                        </h2>
+                        <div class="space-y-4">
+                            <div class="p-4 rounded-xl" style="background-color: ${config.background_color}; opacity: 0.2;">
+                                <p class="font-bold" style="color: ${config.text_color}; font-size: ${baseSize * 1.3}px; font-family: ${customFont}, ${baseFontStack};">
+                                    ${gameState.player1Name}: ${gameState.player1Score}/${totalQuestionsP1}
+                                </p>
+                            </div>
+                            <div class="p-4 rounded-xl" style="background-color: ${config.background_color}; opacity: 0.2;">
+                                <p class="font-bold" style="color: ${config.text_color}; font-size: ${baseSize * 1.3}px; font-family: ${customFont}, ${baseFontStack};">
+                                    ${gameState.player2Name}: ${gameState.player2Score}/${totalQuestionsP2}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            return `
+                <div class="w-full h-full flex items-center justify-center" style="background: linear-gradient(135deg, ${config.background_color} 0%, ${config.secondary_action_color} 100%); font-family: ${customFont}, ${baseFontStack};">
+                    <div class="text-center p-8 rounded-3xl shadow-2xl max-w-md w-full mx-4" style="background-color: ${config.surface_color};">
+                        ${resultHTML}
+                        <button onclick="resetGame()" class="w-full py-4 px-6 rounded-xl font-bold shadow-lg transform transition hover:scale-105" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize * 1.1}px; font-family: ${customFont}, ${baseFontStack};">
+                            🔄 Main Lagi
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            
+            if (gameState.currentPage === 'home') {
+                app.innerHTML = renderHomePage();
+            } else if (gameState.currentPage === 'playerName') {
+                app.innerHTML = renderPlayerNamePage();
+            } else if (gameState.currentPage === 'import') {
+                app.innerHTML = renderImportPage();
+            } else if (gameState.currentPage === 'game') {
+                app.innerHTML = renderGamePage();
+                initializeGame();
+            } else if (gameState.currentPage === 'result') {
+                app.innerHTML = renderResultPage();
+            }
+        }
+
+        window.selectMode = function(mode) {
+            gameState.playerMode = mode;
+            gameState.currentPage = 'playerName';
+            render();
+        };
+
+        window.goToImportPage = function() {
+            gameState.currentPage = 'import';
+            render();
+        };
+
+        window.updatePlayerName = function(player, name) {
+            if (player === 1) {
+                gameState.player1Name = name;
+            } else {
+                gameState.player2Name = name;
+            }
+        };
+
+        window.goBack = function() {
+            gameState.currentPage = 'home';
+            render();
+        };
+
+        window.goBackToHome = function() {
+            gameState.currentPage = 'home';
+            render();
+        };
+
+        window.importQuestions = function() {
+            const input = document.getElementById('questionInput');
+            const questions = parseQuestions(input.value);
+            
+            if (questions.length === 0) {
+                const toastDiv = document.createElement('div');
+                toastDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl shadow-lg z-50';
+                toastDiv.style.backgroundColor = '#EF4444';
+                toastDiv.style.color = 'white';
+                toastDiv.textContent = '❌ Format soal tidak valid atau tidak ada soal yang diimpor';
+                document.body.appendChild(toastDiv);
+                setTimeout(() => toastDiv.remove(), 3000);
+                return;
+            }
+            
+            gameState.questions = questions.slice(0, 10);
+            const toastDiv = document.createElement('div');
+            toastDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl shadow-lg z-50';
+            toastDiv.style.backgroundColor = '#10B981';
+            toastDiv.style.color = 'white';
+            toastDiv.textContent = `✅ Berhasil mengimpor ${gameState.questions.length} soal!`;
+            document.body.appendChild(toastDiv);
+            setTimeout(() => {
+                toastDiv.remove();
+                gameState.currentPage = 'home';
+                render();
+            }, 2000);
+        };
+
+        window.startGame = function() {
+            if (!gameState.player1Name.trim()) {
+                const toastDiv = document.createElement('div');
+                toastDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl shadow-lg z-50';
+                toastDiv.style.backgroundColor = '#EF4444';
+                toastDiv.style.color = 'white';
+                toastDiv.textContent = '❌ Nama pemain 1 harus diisi!';
+                document.body.appendChild(toastDiv);
+                setTimeout(() => toastDiv.remove(), 3000);
+                return;
+            }
+            
+            if (gameState.playerMode === 2 && !gameState.player2Name.trim()) {
+                const toastDiv = document.createElement('div');
+                toastDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-xl shadow-lg z-50';
+                toastDiv.style.backgroundColor = '#EF4444';
+                toastDiv.style.color = 'white';
+                toastDiv.textContent = '❌ Nama pemain 2 harus diisi!';
+                document.body.appendChild(toastDiv);
+                setTimeout(() => toastDiv.remove(), 3000);
+                return;
+            }
+            
+            // Ambil soal dan acak urutannya
+            let allQuestions;
+            if (gameState.questions.length === 0) {
+                allQuestions = shuffleArray([...defaultQuestions]);
+            } else {
+                allQuestions = shuffleArray([...gameState.questions]);
+            }
+            
+            // Untuk mode 2 pemain, bagi soal menjadi dua set berbeda
+            if (gameState.playerMode === 2) {
+                const halfLength = Math.min(Math.floor(allQuestions.length / 2), 5);
+                gameState.player1Questions = allQuestions.slice(0, halfLength);
+                gameState.player2Questions = allQuestions.slice(halfLength, halfLength * 2);
+            } else {
+                // Mode 1 pemain, gunakan soal biasa
+                gameState.player1Questions = allQuestions.slice(0, 10);
+                gameState.player2Questions = [];
+            }
+            
+            gameState.currentPage = 'game';
+            gameState.player1Score = 0;
+            gameState.player2Score = 0;
+            gameState.currentQuestionIndex = 0;
+            gameState.currentPlayer = 1;
+            gameState.basketPosition = 50;
+            render();
+        };
+
+        window.resetGame = function() {
+            gameState.currentPage = 'home';
+            gameState.player1Name = '';
+            gameState.player2Name = '';
+            gameState.player1Score = 0;
+            gameState.player2Score = 0;
+            gameState.currentQuestionIndex = 0;
+            gameState.currentPlayer = 1;
+            gameState.basketPosition = 50;
+            render();
+        };
+
+        function initializeGame() {
+            const basket = document.getElementById('basket');
+            const gameArea = document.getElementById('gameArea');
+            
+            gameState.gameActive = true;
+            gameState.fallingFruits = [];
+            
+            // Ambil soal sesuai dengan pemain yang sedang bermain
+            let question;
+            if (gameState.playerMode === 2) {
+                const currentQuestions = gameState.currentPlayer === 1 ? gameState.player1Questions : gameState.player2Questions;
+                question = currentQuestions[gameState.currentQuestionIndex];
+            } else {
+                question = gameState.player1Questions[gameState.currentQuestionIndex];
+            }
+            
+            gameState.totalFruitsForQuestion = question.answers.length;
+            gameState.fruitsOutOfBounds = 0;
+            
+            let isDragging = false;
+            let startX = 0;
+            let startBasketPosition = 0;
+            
+            function handleDragStart(e) {
+                isDragging = true;
+                const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                startX = clientX;
+                startBasketPosition = gameState.basketPosition;
+                basket.style.cursor = 'grabbing';
+            }
+            
+            function handleDragMove(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+                
+                const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+                const containerWidth = gameArea.offsetWidth;
+                const deltaX = clientX - startX;
+                const deltaPercent = (deltaX / containerWidth) * 100;
+                
+                let newPosition = startBasketPosition + deltaPercent;
+                newPosition = Math.max(5, Math.min(95, newPosition));
+                
+                gameState.basketPosition = newPosition;
+                basket.style.left = newPosition + '%';
+            }
+            
+            function handleDragEnd() {
+                isDragging = false;
+                basket.style.cursor = 'grab';
+            }
+            
+            basket.addEventListener('mousedown', handleDragStart);
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            
+            basket.addEventListener('touchstart', handleDragStart);
+            document.addEventListener('touchmove', handleDragMove, { passive: false });
+            document.addEventListener('touchend', handleDragEnd);
+            
+            const shuffledAnswers = shuffleArray(question.answers);
+            
+            shuffledAnswers.forEach((answer, index) => {
+                setTimeout(() => {
+                    if (!gameState.gameActive) return;
+                    createFallingFruit(answer, answer === question.correctAnswer);
+                }, index * 2500);
+            });
+            
+            checkCollisions();
+        }
+
+        function createFallingFruit(answer, isCorrect) {
+            const fruit = document.createElement('div');
+            const fruitId = gameState.nextFruitId++;
+            fruit.id = 'fruit-' + fruitId;
+            fruit.className = 'falling-fruit absolute';
+            
+            const emoji = fruitEmojis[Math.floor(Math.random() * fruitEmojis.length)];
+            const leftPosition = Math.random() * 80 + 10;
+            const drift = (Math.random() - 0.5) * 50;
+            const fallDuration = 10 + Math.random() * 2;
+            
+            fruit.style.left = leftPosition + '%';
+            fruit.style.top = '-80px';
+            fruit.style.setProperty('--drift', drift + 'px');
+            fruit.style.setProperty('--fall-duration', fallDuration + 's');
+            fruit.style.zIndex = '10';
+            fruit.style.display = 'flex';
+            fruit.style.flexDirection = 'column';
+            fruit.style.alignItems = 'center';
+            fruit.style.width = '100px';
+            fruit.style.transform = 'translateX(-50%)';
+            
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const customFont = config.font_family || defaultConfig.font_family;
+            const baseSize = config.font_size || defaultConfig.font_size;
+            const baseFontStack = 'sans-serif';
+            
+            fruit.innerHTML = `
+                <div style="font-size: 60px; line-height: 1;">${emoji}</div>
+                <div style="background-color: ${config.surface_color}; color: ${config.text_color}; padding: 6px 10px; border-radius: 12px; font-weight: bold; font-size: ${baseSize * 0.75}px; text-align: center; margin-top: 5px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-family: ${customFont}, ${baseFontStack};">
+                    ${answer}
+                </div>
+            `;
+            
+            gameState.fallingFruits.push({
+                id: fruitId,
+                element: fruit,
+                isCorrect: isCorrect,
+                answer: answer,
+                caught: false,
+                outOfBounds: false
+            });
+            
+            document.getElementById('gameArea').appendChild(fruit);
+            
+            setTimeout(() => {
+                const fruitData = gameState.fallingFruits.find(f => f.id === fruitId);
+                if (fruitData && !fruitData.caught && gameState.gameActive) {
+                    fruitData.outOfBounds = true;
+                    gameState.fruitsOutOfBounds++;
+                    
+                    if (gameState.fruitsOutOfBounds >= gameState.totalFruitsForQuestion) {
+                        setTimeout(() => nextTurn(), 500);
+                    }
+                }
+            }, fallDuration * 1000);
+        }
+
+        function checkCollisions() {
+            if (!gameState.gameActive) return;
+            
+            const basket = document.getElementById('basket');
+            const basketRect = basket.getBoundingClientRect();
+            
+            const catchArea = {
+                left: basketRect.left + basketRect.width * 0.2,
+                right: basketRect.right - basketRect.width * 0.2,
+                top: basketRect.top + basketRect.height * 0.1,
+                bottom: basketRect.bottom
+            };
+            
+            gameState.fallingFruits.forEach(fruitData => {
+                if (fruitData.caught || fruitData.outOfBounds) return;
+                
+                const fruit = fruitData.element;
+                const fruitRect = fruit.getBoundingClientRect();
+                
+                const fruitCenterX = fruitRect.left + fruitRect.width / 2;
+                const fruitCenterY = fruitRect.top + fruitRect.height / 2;
+                
+                const isInCatchArea = (
+                    fruitCenterX >= catchArea.left &&
+                    fruitCenterX <= catchArea.right &&
+                    fruitCenterY >= catchArea.top &&
+                    fruitCenterY <= catchArea.bottom
+                );
+                
+                if (isInCatchArea) {
+                    fruitData.caught = true;
+                    handleCatch(fruitData);
+                }
+            });
+            
+            requestAnimationFrame(checkCollisions);
+        }
+
+        function handleCatch(fruitData) {
+            const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+            const basket = document.getElementById('basket');
+            const basketRect = basket.getBoundingClientRect();
+            
+            fruitData.element.classList.add('catching');
+            
+            if (fruitData.isCorrect) {
+                setTimeout(() => {
+                    fruitData.element.remove();
+                    
+                    const coin = document.createElement('div');
+                    coin.className = 'fixed coin-appear';
+                    coin.style.left = basketRect.left + basketRect.width / 2 + 'px';
+                    coin.style.top = basketRect.top + basketRect.height / 2 + 'px';
+                    coin.style.fontSize = '60px';
+                    coin.style.zIndex = '100';
+                    coin.textContent = '🪙';
+                    document.body.appendChild(coin);
+                    
+                    setTimeout(() => {
+                        coin.classList.remove('coin-appear');
+                        coin.classList.add('coin-float');
+                    }, 500);
+                    
+                    setTimeout(() => {
+                        coin.remove();
+                    }, 2000);
+                    
+                    if (gameState.currentPlayer === 1) {
+                        gameState.player1Score++;
+                    } else {
+                        gameState.player2Score++;
+                    }
+                    
+                    const scoreDisplay = document.querySelector('.absolute.top-0');
+                    if (scoreDisplay) {
+                        const customFont = config.font_family || defaultConfig.font_family;
+                        const baseSize = config.font_size || defaultConfig.font_size;
+                        const baseFontStack = 'sans-serif';
+                        
+                        let scoreHTML = `
+                            <div>
+                                <div class="font-bold mb-1" style="color: white; font-size: ${baseSize * 1.2}px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-family: ${customFont}, ${baseFontStack};">
+                                    ${gameState.player1Name}: ${gameState.player1Score} 🪙
+                                </div>`;
+                        
+                        if (gameState.playerMode === 2) {
+                            scoreHTML += `
+                                <div class="font-bold" style="color: white; font-size: ${baseSize * 1.2}px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-family: ${customFont}, ${baseFontStack};">
+                                    ${gameState.player2Name}: ${gameState.player2Score} 🪙
+                                </div>`;
+                        }
+                        
+                        scoreHTML += `</div>`;
+                        
+                        const currentPlayerName = gameState.currentPlayer === 1 ? gameState.player1Name : gameState.player2Name;
+                        scoreHTML += `
+                            <div class="text-right">
+                                <div class="font-bold" style="color: white; font-size: ${baseSize}px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); font-family: ${customFont}, ${baseFontStack};">
+                                    Soal ${gameState.currentQuestionIndex + 1}/${gameState.questions.length}
+                                </div>`;
+                        
+                        if (gameState.playerMode === 2) {
+                            scoreHTML += `
+                                <div class="font-bold mt-2 px-3 py-1 rounded-full inline-block" style="background-color: ${config.primary_action_color}; color: white; font-size: ${baseSize * 0.9}px; font-family: ${customFont}, ${baseFontStack};">
+                                    Giliran: ${currentPlayerName}
+                                </div>`;
+                        }
+                        
+                        scoreHTML += `</div>`;
+                        
+                        scoreDisplay.innerHTML = `
+                            <div class="flex justify-between items-center">
+                                ${scoreHTML}
+                            </div>
+                        `;
+                    }
+                }, 250);
+                
+                basket.classList.add('bounce');
+                setTimeout(() => basket.classList.remove('bounce'), 300);
+                
+                setTimeout(() => nextTurn(), 2000);
+            } else {
+                setTimeout(() => {
+                    fruitData.element.remove();
+                }, 500);
+                
+                basket.classList.add('shake');
+                setTimeout(() => basket.classList.remove('shake'), 300);
+                
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 px-8 py-6 rounded-2xl shadow-2xl z-50 text-center';
+                errorDiv.style.backgroundColor = '#EF4444';
+                errorDiv.style.color = 'white';
+                errorDiv.innerHTML = `<div style="font-size: 48px;">❌</div><div style="font-size: 24px; font-weight: bold; margin-top: 10px;">Salah!</div>`;
+                document.body.appendChild(errorDiv);
+                setTimeout(() => errorDiv.remove(), 1000);
+                
+                setTimeout(() => nextTurn(), 1500);
+            }
+        }
+
+        function nextTurn() {
+            gameState.gameActive = false;
+            
+            gameState.fallingFruits.forEach(fruitData => {
+                if (fruitData.element && fruitData.element.parentNode) {
+                    fruitData.element.remove();
+                }
+            });
+            
+            if (gameState.playerMode === 2 && gameState.currentPlayer === 1) {
+                // Mode 2 pemain: ganti ke pemain 2
+                gameState.currentPlayer = 2;
+                render();
+            } else {
+                // Mode 1 pemain atau giliran pemain 2 selesai
+                gameState.currentPlayer = 1;
+                gameState.currentQuestionIndex++;
+                
+                // Cek apakah sudah selesai semua soal
+                const totalQuestions = gameState.playerMode === 2 ? 
+                    Math.max(gameState.player1Questions.length, gameState.player2Questions.length) : 
+                    gameState.player1Questions.length;
+                
+                if (gameState.currentQuestionIndex >= totalQuestions) {
+                    gameState.currentPage = 'result';
+                    render();
+                } else {
+                    render();
+                }
+            }
+        }
+
+        async function onConfigChange(config) {
+            const titleElements = document.querySelectorAll('h1, h2');
+            titleElements.forEach(el => {
+                el.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+                if (el.tagName === 'H1') {
+                    el.style.fontSize = `${(config.font_size || defaultConfig.font_size) * 2}px`;
+                    el.textContent = config.game_title || defaultConfig.game_title;
+                } else if (el.tagName === 'H2') {
+                    el.style.fontSize = `${(config.font_size || defaultConfig.font_size) * 1.8}px`;
+                }
+            });
+
+            const creditElements = document.querySelectorAll('p');
+            creditElements.forEach(el => {
+                el.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+                if (el.textContent.includes('Dibuat oleh')) {
+                    el.textContent = config.credit_text || defaultConfig.credit_text;
+                    el.style.fontSize = `${(config.font_size || defaultConfig.font_size) * 0.85}px`;
+                }
+            });
+
+            const buttons = document.querySelectorAll('button');
+            buttons.forEach(button => {
+                button.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+                
+                if (button.textContent.includes('👤') && !button.textContent.includes('👥')) {
+                    button.innerHTML = `👤 ${config.single_player_text || defaultConfig.single_player_text}`;
+                    button.style.fontSize = `${(config.font_size || defaultConfig.font_size) * 1.1}px`;
+                } else if (button.textContent.includes('👥')) {
+                    button.innerHTML = `👥 ${config.two_player_text || defaultConfig.two_player_text}`;
+                    button.style.fontSize = `${(config.font_size || defaultConfig.font_size) * 1.1}px`;
+                } else if (button.textContent.includes('📝')) {
+                    button.innerHTML = `📝 ${config.import_questions_text || defaultConfig.import_questions_text}`;
+                    button.style.fontSize = `${(config.font_size || defaultConfig.font_size)}px`;
+                } else if (button.textContent.includes('Mulai')) {
+                    button.textContent = config.start_game_text || defaultConfig.start_game_text;
+                    button.style.fontSize = `${(config.font_size || defaultConfig.font_size)}px`;
+                }
+            });
+
+            const allElements = document.querySelectorAll('div, label, input, textarea, pre');
+            allElements.forEach(el => {
+                if (el.style.fontFamily) {
+                    el.style.fontFamily = `${config.font_family || defaultConfig.font_family}, sans-serif`;
+                }
+            });
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig: defaultConfig,
+                onConfigChange: onConfigChange,
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.background_color || defaultConfig.background_color,
+                            set: (value) => {
+                                config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.surface_color || defaultConfig.surface_color,
+                            set: (value) => {
+                                config.surface_color = value;
+                                window.elementSdk.setConfig({ surface_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.text_color || defaultConfig.text_color,
+                            set: (value) => {
+                                config.text_color = value;
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                            set: (value) => {
+                                config.primary_action_color = value;
+                                window.elementSdk.setConfig({ primary_action_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                            set: (value) => {
+                                config.secondary_action_color = value;
+                                window.elementSdk.setConfig({ secondary_action_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: {
+                        get: () => config.font_family || defaultConfig.font_family,
+                        set: (value) => {
+                            config.font_family = value;
+                            window.elementSdk.setConfig({ font_family: value });
+                        }
+                    },
+                    fontSizeable: {
+                        get: () => config.font_size || defaultConfig.font_size,
+                        set: (value) => {
+                            config.font_size = value;
+                            window.elementSdk.setConfig({ font_size: value });
+                        }
+                    }
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ["game_title", config.game_title || defaultConfig.game_title],
+                    ["credit_text", config.credit_text || defaultConfig.credit_text],
+                    ["single_player_text", config.single_player_text || defaultConfig.single_player_text],
+                    ["two_player_text", config.two_player_text || defaultConfig.two_player_text],
+                    ["import_questions_text", config.import_questions_text || defaultConfig.import_questions_text],
+                    ["start_game_text", config.start_game_text || defaultConfig.start_game_text]
+                ])
+            });
+        }
+
+        render();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ab1b5ec75f01d6d',t:'MTc2NTI1NDAzMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
